@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Omah Abjad — Live Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://unpkg.com/@zxing/browser@0.2.1"></script>
+  <style>
+    :root{--navy:#0f172a;--blue:#1e3a8a;--teal:#0d9488;--bg:#f4f7fb;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--green:#15803d;--red:#b91c1c}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh}
+    .topbar{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);color:white;padding:18px 16px;box-shadow:0 4px 20px rgba(15,23,42,.12)}
+    .brand{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}
+    .brand-icon{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:22px}
+    .brand-title{font-weight:800;font-size:18px;line-height:1.2}.brand-sub{font-size:12px;color:rgba(255,255,255,.7);margin-top:3px}
+    main{max-width:760px;margin:22px auto;padding:0 14px 34px}
+    .card{background:#fff;border:1px solid var(--border);border-radius:20px;box-shadow:0 4px 20px rgba(15,23,42,.05);overflow:hidden}
+    .card-head{padding:20px 20px 14px;border-bottom:1px solid var(--border)}
+    h1{font-size:21px;line-height:1.3;margin:0 0 6px;font-weight:800}
+    .sub{font-size:13px;color:var(--muted);line-height:1.6}
+    .body{padding:18px 20px 20px}
+    .mode{display:inline-flex;align-items:center;gap:7px;border-radius:999px;background:#dbeafe;color:#1e40af;font-size:12px;font-weight:700;padding:7px 11px;margin-bottom:12px}
+    #reader{width:100%;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#0b1220;min-height:220px}
+    #reader video,#camera-preview{display:block;width:100%;min-height:240px;max-height:62vh;object-fit:cover;background:#0b1220}
+    #reader img{max-width:100%}
+    #reader__dashboard_section_csr button{border:0;border-radius:10px;padding:9px 13px;background:#1e3a8a;color:white;font-family:inherit;font-weight:700}
+    #reader__dashboard_section_csr select{max-width:100%;border:1px solid var(--border);border-radius:9px;padding:8px;font-family:inherit}
+    .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+    button{font:inherit;cursor:pointer}
+    .btn{border:0;border-radius:12px;padding:12px 16px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px}
+    .btn-primary{background:var(--blue);color:white;flex:1}
+    .btn-light{background:#f1f5f9;color:#334155;flex:1}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .status{margin-top:14px;padding:12px 14px;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.5}
+    .status.error{background:#fef2f2;color:var(--red)}.status.success{background:#f0fdf4;color:var(--green)}
+    .result{display:none;margin-top:14px;padding:14px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:14px}
+    .result.show{display:block}.result-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#166534;font-weight:800}
+    .result-value{font-size:19px;font-weight:800;word-break:break-all;margin:6px 0 12px;color:#14532d}
+    .hint{margin-top:16px;font-size:12px;color:var(--muted);line-height:1.65}
+    .footer{text-align:center;color:#94a3b8;font-size:11px;padding:20px 10px}
+    @media(max-width:480px){main{margin:14px auto;padding:0 10px 26px}.card-head{padding:17px 16px 12px}.body{padding:15px 16px 18px}h1{font-size:19px}.actions .btn{width:100%}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon"><i class="bi bi-book-half"></i></div>
+      <div><div class="brand-title">Omah Abjad</div><div class="brand-sub">Live Barcode & QR Scanner</div></div>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="card-head">
+        <div class="mode" id="mode-pill"><i class="bi bi-upc-scan"></i> ISBN BOOK SCANNER</div>
+        <h1 id="heading">Pindai barcode ISBN</h1>
+        <div class="sub" id="description">Arahkan kamera belakang ke barcode ISBN di bagian belakang buku. Pemindaian berjalan otomatis.</div>
+      </div>
+      <div class="body">
+        <div id="reader"><video id="camera-preview" playsinline muted></video></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="start-btn"><i class="bi bi-camera-video"></i> Mulai Kamera</button>
+          <button class="btn btn-light" id="stop-btn" disabled><i class="bi bi-stop-circle"></i> Hentikan</button>
+        </div>
+        <div class="status" id="status" role="status">Menyiapkan pemindai. Tekan “Mulai Kamera” untuk memberikan izin kamera.</div>
+        <div class="result" id="result-box">
+          <div class="result-label">Kode berhasil dibaca</div>
+          <div class="result-value" id="result-value"></div>
+          <div class="sub" id="result-note">Hasil sedang dikirim ke Omah Abjad.</div>
+          <div class="actions"><button class="btn btn-light" id="copy-btn"><i class="bi bi-copy"></i> Salin hasil</button></div>
+        </div>
+        <div class="hint" id="hint">Tips: pastikan izin kamera diberikan pada browser. Gunakan Chrome atau browser modern, dan arahkan kamera ke kode dari jarak yang cukup dekat.</div>
+      </div>
+    </section>
+    <div class="footer">Omah Abjad · Sistem Informasi Perpustakaan</div>
+  </main>
+<script>
+(() => {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') || '';
+  const token = params.get('token') || '';
+  const returnOrigin = params.get('returnOrigin') || '';
+  const isQr = mode === 'qr-anggota';
+  const allowedReturnOrigin = origin => {
+    try {
+      const u = new URL(origin);
+      return u.protocol === 'https:' && (
+        u.hostname === 'script.google.com' ||
+        u.hostname === 'script.googleusercontent.com' ||
+        /^[a-z0-9-]+-script\.googleusercontent\.com$/i.test(u.hostname)
+      );
+    } catch (e) { return false; }
+  };
+  const validRequest = ['qr-anggota','isbn-katalog','isbn-pinjam'].includes(mode) && token.length >= 8 && allowedReturnOrigin(returnOrigin);
+  const $ = id => document.getElementById(id);
+  let codeReader = null;
+  let scanControls = null;
+  let isRunning = false;
+  let resultText = '';
+  let resultSent = false;
+
+  $('mode-pill').innerHTML = isQr ? '<i class="bi bi-qr-code-scan"></i> MEMBER QR SCANNER' : '<i class="bi bi-upc-scan"></i> ISBN BOOK SCANNER';
+  $('heading').textContent = isQr ? 'Pindai QR kartu anggota' : 'Pindai barcode ISBN';
+  $('description').textContent = isQr
+    ? 'Arahkan kamera ke QR Code kartu anggota. Sistem akan membaca ID anggota secara otomatis.'
+    : 'Arahkan kamera belakang ke barcode ISBN di bagian belakang buku. Pemindaian berjalan otomatis.';
+
+  function setStatus(message, type='') {
+    $('status').textContent = message;
+    $('status').className = 'status' + (type ? ' ' + type : '');
+  }
+
+  function stopCamera(controls) {
+    const activeControls = controls || scanControls;
+    if (activeControls) {
+      try { activeControls.stop(); } catch (e) { console.warn('Stop camera:', e); }
+    }
+    scanControls = null;
+    isRunning = false;
+    $('start-btn').disabled = false;
+    $('stop-btn').disabled = true;
+  }
+
+  function sendResult(text, controls) {
+    if (resultSent) return;
+    resultSent = true;
+    resultText = String(text || '').trim();
+    stopCamera(controls);
+    $('result-value').textContent = resultText;
+    $('result-box').classList.add('show');
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.postMessage({
+          type: 'OMAH_ABJAD_SCAN_RESULT',
+          token,
+          mode,
+          text: resultText
+        }, returnOrigin);
+        $('result-note').textContent = 'Hasil sudah dikirim. Kembali ke tab Omah Abjad untuk melanjutkan.';
+        setStatus('Berhasil! Kode sudah dikirim kembali ke Omah Abjad.', 'success');
+      } catch (e) {
+        $('result-note').textContent = 'Pengiriman otomatis tidak berhasil. Salin hasil dan kembali ke Omah Abjad.';
+        setStatus('Kode berhasil dibaca, tetapi tab aplikasi tidak dapat dihubungi.', 'error');
+      }
+    } else {
+      $('result-note').textContent = 'Tab Omah Abjad tidak terhubung. Salin hasil lalu kembali ke aplikasi.';
+      setStatus('Kode berhasil dibaca. Gunakan tombol Salin hasil.', 'success');
+    }
+  }
+
+  async function startCamera() {
+    if (!validRequest) {
+      setStatus('Tautan scanner tidak valid atau sudah kedaluwarsa. Buka scanner dari tombol di aplikasi Omah Abjad.', 'error');
+      $('start-btn').disabled = true;
+      return;
+    }
+    if (!window.ZXingBrowser || !window.ZXingBrowser.BrowserMultiFormatReader) {
+      setStatus('Library ZXing gagal dimuat. Periksa koneksi internet dan muat ulang halaman.', 'error');
+      return;
+    }
+    if (isRunning) return;
+    $('start-btn').disabled = true;
+    setStatus('Meminta izin kamera. Pilih Izinkan jika browser menanyakannya…');
+    try {
+      codeReader = new ZXingBrowser.BrowserMultiFormatReader();
+      const video = $('camera-preview');
+      const controls = await codeReader.decodeFromVideoDevice(undefined, video, (result, error, callbackControls) => {
+        if (result && !resultSent) {
+          if (navigator.vibrate) navigator.vibrate(100);
+          sendResult(result.getText(), callbackControls);
+        }
+        // Decode errors saat belum ada barcode adalah hal normal pada pemindaian video.
+      });
+      if (resultSent) {
+        try { controls.stop(); } catch (e) {}
+        return;
+      }
+      scanControls = controls;
+      isRunning = true;
+      $('stop-btn').disabled = false;
+      $('start-btn').disabled = true;
+      setStatus('Kamera aktif. Arahkan kode ke dalam area pemindaian.', 'success');
+    } catch (error) {
+      console.error(error);
+      $('start-btn').disabled = false;
+      $('stop-btn').disabled = true;
+      const message = error && error.message ? error.message : String(error || 'Unknown error');
+      setStatus('Kamera tidak dapat dibuka. Pastikan izin kamera diberikan, gunakan HTTPS, dan tutup aplikasi lain yang sedang memakai kamera. Detail: ' + message, 'error');
+      stopCamera();
+      if (codeReader && typeof codeReader.reset === 'function') {
+        try { codeReader.reset(); } catch (e) {}
+      }
+      codeReader = null;
+    }
+  }
+
+  $('start-btn').addEventListener('click', startCamera);
+  $('stop-btn').addEventListener('click', () => {
+    stopCamera();
+    if (codeReader && typeof codeReader.reset === 'function') {
+      try { codeReader.reset(); } catch (e) {}
+    }
+    codeReader = null;
+    setStatus('Kamera dihentikan. Tekan Mulai Kamera untuk mencoba lagi.');
+  });
+  $('copy-btn').addEventListener('click', async () => {
+    if (!resultText) return;
+    try {
+      await navigator.clipboard.writeText(resultText);
+      $('result-note').textContent = 'Hasil berhasil disalin.';
+    } catch (e) {
+      $('result-note').textContent = 'Pilih dan salin kode berikut secara manual.';
+    }
+  });
+  window.addEventListener('pagehide', () => stopCamera());
+  if (!validRequest) {
+    $('start-btn').disabled = true;
+    setStatus('Buka halaman ini melalui tombol Scan di aplikasi Omah Abjad agar hasil dapat dikirim otomatis.', 'error');
+  }
+})();
+</script>
+</body>
+</html>
